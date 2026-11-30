@@ -83,7 +83,7 @@ current or available.
   # custom.yml  (symbol-bootstrap start -p mainnet -a dual -c custom.yml)
   symbolServerImage: ghcr.io/nemtus/symbol-bootstrap-images/symbol-server:gcc-1.0.3.11
   symbolRestImage: ghcr.io/nemtus/symbol-bootstrap-images/symbol-rest:2.5.2
-  mongoImage: ghcr.io/nemtus/symbol-bootstrap-images/mongo:7.0.45
+  mongoImage: ghcr.io/nemtus/symbol-bootstrap-images/mongo:7.0.48
   httpsPortalImage: ghcr.io/nemtus/symbol-bootstrap-images/https-portal:1.25.6
   ```
 
