@@ -4,7 +4,9 @@
 //
 // NEMTUS: watches Docker Hub for newer tags of the images pinned in presets/shared.yml and, with --apply,
 // bumps them everywhere the old reference appears in tracked files (the preset plus the expected-compose
-// test fixtures and docs), so the unit suite keeps passing. Used by .github/workflows/image-watch.yml.
+// test fixtures and docs, including the ghcr.io backup references in docs/nemtus-fork.md), so the unit
+// suite keeps passing. The version map's rows are history and stay as they are. Used by
+// .github/workflows/image-watch.yml.
 //
 // Rules (deliberately conservative — the fork keeps upstream's images):
 //   symbolServerImage  symbolplatform/symbol-server  gcc-X.Y.Z.W (newest, any)
@@ -109,23 +111,52 @@ async function check(preset) {
     return results;
 }
 
+// The ghcr.io copy image-backup.yml makes of a pinned image: <owner>/<image>:<tag> ->
+// ghcr.io/nemtus/symbol-bootstrap-images/<image>:<tag>. docs/nemtus-fork.md shows these in its
+// backup example; they do not contain the Docker Hub reference, so they are rewritten as a reference of
+// their own. (The new backup tag exists once image-backup.yml has run on the merged preset change.)
+const BACKUP = 'ghcr.io/nemtus/symbol-bootstrap-images/';
+const backupRef = (ref) => BACKUP + ref.split('/').pop();
+// The version map records what past releases pinned; never rewritten.
+const FROZEN = /<!-- nemtus-version-map:start -->[\s\S]*?<!-- nemtus-version-map:end -->/g;
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const grepFiles = (ref) => {
+    try {
+        return execFileSync('git', ['grep', '-l', '-F', ref], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    } catch {
+        return [];
+    }
+};
+
+// Replace `from` with `to` in text outside the FROZEN regions.
+function replaceOutsideFrozen(text, from, to) {
+    // Whole image references only: the previous char must not extend the repository path (so mongo:7.0.45
+    // does not match inside .../mongo:7.0.45) and the next char must not continue the tag.
+    const re = new RegExp(`(?<![\\w./-])${escape(from)}(?![\\w.-])`, 'g');
+    let out = '';
+    let last = 0;
+    for (const m of text.matchAll(FROZEN)) {
+        out += text.slice(last, m.index).replace(re, to) + m[0];
+        last = m.index + m[0].length;
+    }
+    return out + text.slice(last).replace(re, to);
+}
+
 function apply(results) {
     const changed = new Set();
     for (const r of results.filter((x) => x.status === 'update')) {
-        let files = [];
-        try {
-            files = execFileSync('git', ['grep', '-l', '-F', r.current], { encoding: 'utf8' }).split('\n').filter(Boolean);
-        } catch {
-            files = [];
-        }
-        for (const f of files.filter((f) => !EXCLUDE.has(f))) {
-            const text = readFileSync(f, 'utf8');
-            // Replace whole image references only (the next char must not continue the tag).
-            const re = new RegExp(`${r.current.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w.-])`, 'g');
-            const updated = text.replace(re, r.next);
-            if (updated !== text) {
-                writeFileSync(f, updated);
-                changed.add(f);
+        for (const [from, to] of [
+            [r.current, r.next],
+            [backupRef(r.current), backupRef(r.next)],
+        ]) {
+            for (const f of grepFiles(from).filter((f) => !EXCLUDE.has(f))) {
+                const text = readFileSync(f, 'utf8');
+                const updated = replaceOutsideFrozen(text, from, to);
+                if (updated !== text) {
+                    writeFileSync(f, updated);
+                    changed.add(f);
+                }
             }
         }
     }
