@@ -84,7 +84,7 @@ current or available.
   symbolServerImage: ghcr.io/nemtus/symbol-bootstrap-images/symbol-server:gcc-1.0.3.11
   symbolRestImage: ghcr.io/nemtus/symbol-bootstrap-images/symbol-rest:2.5.2
   mongoImage: ghcr.io/nemtus/symbol-bootstrap-images/mongo:7.0.50
-  httpsPortalImage: ghcr.io/nemtus/symbol-bootstrap-images/https-portal:1.25.6
+  httpsPortalImage: ghcr.io/nemtus/symbol-bootstrap-images/https-portal:1.26.0
   ```
 
   The backup packages must be **public** (Package settings → Change visibility) for anonymous pulls.
