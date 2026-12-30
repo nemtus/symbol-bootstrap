@@ -13,6 +13,16 @@ every NEMTUS version.
 
 ## Unreleased
 
+## 1.1.16 (2026-12-30)
+
+Based on upstream **v1.1.14** (catapult client 1.0.3.11), like 1.1.15. NEMTUS-only maintenance release.
+
+- MongoDB image `mongo:7.0.50` (was `7.0.45`).
+- HTTPS proxy image `steveltn/https-portal:1.26.0` (was `1.25.6`).
+- Dependency updates: `ws` 7.5.14 (production), `cross-spawn` 6.0.10 (development).
+- Existing nodes pick up the new images after regenerating their configuration with `--upgrade` (e.g.
+  `symbol-bootstrap start --upgrade` with the usual flags).
+
 ## 1.1.15 (2026-11-19)
 
 Based on upstream **v1.1.14** (catapult client 1.0.3.11). This is the NEMTUS release of upstream
